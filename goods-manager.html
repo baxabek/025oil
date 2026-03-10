@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Goods Manager</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a24;
+    --surface2: #1e2435;
+    --border: #2a3047;
+    --accent: #00e5a0;
+    --accent2: #0099ff;
+    --danger: #ff4d6d;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --liquid: #0099ff;
+    --solid: #a78bfa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--muted); }
+  .total-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .total-badge b { color: var(--text); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 8px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--muted);
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .tab.active.tab-inventory { color: var(--accent); }
+  .tab.active.tab-add { color: var(--accent2); }
+  .tab.active.tab-sell { color: var(--danger); }
+
+  /* MAIN */
+  .main { padding: 14px 14px 80px; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SEARCH BAR */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px 10px 38px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input::placeholder { color: var(--muted); font-size: 12px; }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  /* GOODS LIST */
+  .goods-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .good-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s;
+    animation: slideIn 0.25s ease;
+  }
+  .good-card:active { border-color: var(--accent); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .good-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .good-icon.liquid { background: rgba(0,153,255,0.12); }
+  .good-icon.solid { background: rgba(167,139,250,0.12); }
+
+  .good-info { flex: 1; min-width: 0; }
+  .good-code {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .good-name {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .good-qty {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .qty-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .qty-value.liquid { color: var(--liquid); }
+  .qty-value.solid { color: var(--solid); }
+  .qty-unit {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .good-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.add-btn:active { background: rgba(0,229,160,0.1); color: var(--accent); border-color: var(--accent); }
+  .icon-btn.sell-btn:active { background: rgba(255,77,109,0.1); color: var(--danger); border-color: var(--danger); }
+  .icon-btn.del-btn:active { background: rgba(255,77,109,0.1); color: var(--danger); border-color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* FORM PANELS */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .form-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    text-transform: uppercase;
+  }
+  .form-input::placeholder { color: var(--muted); text-transform: none; font-size: 13px; }
+  .form-input:focus { border-color: var(--accent2); }
+  .form-input.name-input { text-transform: none; }
+
+  /* TYPE TOGGLE */
+  .type-toggle {
+    display: flex;
+    gap: 8px;
+  }
+  .type-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .type-btn.active-liquid {
+    background: rgba(0,153,255,0.12);
+    border-color: var(--liquid);
+    color: var(--liquid);
+  }
+  .type-btn.active-solid {
+    background: rgba(167,139,250,0.12);
+    border-color: var(--solid);
+    color: var(--solid);
+  }
+
+  /* QUANTITY ROW */
+  .qty-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qty-row .form-input {
+    flex: 1;
+  }
+  .unit-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    padding: 11px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* SELL SEARCH */
+  .sell-search-result {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: none;
+    animation: slideIn 0.2s ease;
+  }
+  .sell-result-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sell-code {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    text-transform: uppercase;
+  }
+  .sell-name { font-size: 12px; color: var(--muted); }
+  .sell-stock {
+    margin-left: auto;
+    text-align: right;
+  }
+  .sell-stock-label { font-size: 11px; color: var(--muted); }
+  .sell-stock-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .sell-stock-val.liquid { color: var(--liquid); }
+  .sell-stock-val.solid { color: var(--solid); }
+
+  /* BTN */
+  .btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.2px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-add {
+    background: var(--accent);
+    color: #0d0f14;
+  }
+  .btn-sell {
+    background: var(--danger);
+    color: #fff;
+  }
+  .btn-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 999;
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast.success { border-color: var(--accent); color: var(--accent); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 32px;
+    width: 100%;
+    border-top: 1px solid var(--border);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .btn-outline {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+  }
+
+  /* LOW STOCK */
+  .low-badge {
+    font-size: 10px;
+    background: rgba(255,77,109,0.15);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,109,0.3);
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-val.accent { color: var(--accent); }
+  .stat-val.liquid { color: var(--liquid); }
+  .stat-val.solid { color: var(--solid); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">GOODS<span>/MGR</span></div>
+    <div class="total-badge">Total: <b id="totalCount">0</b> items</div>
+  </div>
+  <div class="tabs">
+    <button class="tab tab-inventory active" onclick="switchTab('inventory')">📦 Inventory</button>
+    <button class="tab tab-add" onclick="switchTab('add')">➕ Add</button>
+    <button class="tab tab-sell" onclick="switchTab('sell')">💸 Sell</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- INVENTORY PANEL -->
+  <div class="panel active" id="panel-inventory">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">All goods</div>
+        <div class="stat-val accent" id="stat-all">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Liquid 💧</div>
+        <div class="stat-val liquid" id="stat-liquid">0 L</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Solid 📦</div>
+        <div class="stat-val solid" id="stat-solid">0</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search by code..." oninput="renderInventory()">
+    </div>
+
+    <div class="goods-list" id="goodsList"></div>
+  </div>
+
+  <!-- ADD PANEL -->
+  <div class="panel" id="panel-add">
+    <div class="form-card">
+      <div class="form-title">Register New Good</div>
+
+      <div class="form-group">
+        <label class="form-label">Code *</label>
+        <input class="form-input" id="addCode" type="text" placeholder="e.g. cs103, bb12" maxlength="20">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Name / Description</label>
+        <input class="form-input name-input" id="addName" type="text" placeholder="Optional description">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <div class="type-toggle">
+          <button class="type-btn" id="typesolidBtn" onclick="setType('solid')">📦 Solid (units)</button>
+          <button class="type-btn" id="typeliquidBtn" onclick="setType('liquid')">💧 Liquid (litres)</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Initial Quantity</label>
+        <div class="qty-row">
+          <input class="form-input" id="addQty" type="number" min="0" step="0.1" placeholder="0">
+          <div class="unit-tag" id="addUnit">units</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-add" id="addBtn" onclick="addGood()">➕ Add Good</button>
+  </div>
+
+  <!-- SELL PANEL -->
+  <div class="panel" id="panel-sell">
+    <div class="form-card">
+      <div class="form-title">Sell / Extract Stock</div>
+
+      <div class="form-group">
+        <label class="form-label">Good Code</label>
+        <input class="form-input" id="sellCode" type="text" placeholder="e.g. cs103" oninput="onSellCodeInput()" maxlength="20">
+      </div>
+    </div>
+
+    <div class="sell-search-result" id="sellResult">
+      <div class="sell-result-header">
+        <div>
+          <div class="sell-code" id="sellResultCode"></div>
+          <div class="sell-name" id="sellResultName"></div>
+        </div>
+        <div class="sell-stock">
+          <div class="sell-stock-label">In stock</div>
+          <div class="sell-stock-val" id="sellResultStock"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Quantity to extract</label>
+        <div class="qty-row">
+          <input class="form-input" id="sellQty" type="number" min="0.01" step="0.1" placeholder="0">
+          <div class="unit-tag" id="sellUnit">units</div>
+        </div>
+      </div>
+
+      <button class="btn btn-sell" onclick="sellGood()">💸 Extract from Stock</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteModal" onclick="closeDeleteModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Delete Good</div>
+    <div class="modal-sub" id="deleteModalSub">Are you sure?</div>
+    <input class="form-input" id="deleteModalInput" style="display:none" type="number" placeholder="Quantity to add">
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-sell" id="deleteConfirmBtn" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK ADD MODAL -->
+<div class="modal-overlay" id="quickAddModal" onclick="closeQuickAddModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add Stock</div>
+    <div class="modal-sub" id="quickAddSub">Add quantity to stock</div>
+    <div class="qty-row" style="margin-top:8px">
+      <input class="form-input" id="quickAddQty" type="number" min="0.01" step="0.1" placeholder="Quantity">
+      <div class="unit-tag" id="quickAddUnit">units</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeQuickAddModal()">Cancel</button>
+      <button class="btn btn-add" onclick="confirmQuickAdd()">Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────
+const STORAGE_KEY = 'goods_manager_v2';
+let goods = {};
+let activeTab = 'inventory';
+let selectedType = 'solid';
+let deleteTarget = null;
+let quickAddTarget = null;
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) goods = JSON.parse(raw);
+  } catch(e) { goods = {}; }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(goods));
+}
+
+// Telegram WebApp init
+try {
+  window.Telegram?.WebApp?.ready();
+  window.Telegram?.WebApp?.expand();
+  const tgTheme = window.Telegram?.WebApp?.colorScheme;
+} catch(e) {}
+
+// ─── TABS ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab-${tab}`).classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${tab}`).classList.add('active');
+  if (tab === 'inventory') renderInventory();
+}
+
+// ─── TYPE SELECT ──────────────────────────────────────────────────────
+function setType(type) {
+  selectedType = type;
+  document.getElementById('typesolidBtn').className = 'type-btn' + (type === 'solid' ? ' active-solid' : '');
+  document.getElementById('typeliquidBtn').className = 'type-btn' + (type === 'liquid' ? ' active-liquid' : '');
+  document.getElementById('addUnit').textContent = type === 'liquid' ? 'L' : 'units';
+}
+
+// ─── RENDER INVENTORY ────────────────────────────────────────────────
+function renderInventory() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  const list = document.getElementById('goodsList');
+  const keys = Object.keys(goods).filter(k =>
+    !query || k.toLowerCase().includes(query) || (goods[k].name || '').toLowerCase().includes(query)
+  );
+
+  let liquidTotal = 0, solidTotal = 0;
+  Object.values(goods).forEach(g => {
+    if (g.type === 'liquid') liquidTotal += g.qty;
+    else solidTotal += g.qty;
+  });
+  document.getElementById('stat-all').textContent = Object.keys(goods).length;
+  document.getElementById('stat-liquid').textContent = liquidTotal % 1 === 0 ? liquidTotal + ' L' : liquidTotal.toFixed(1) + ' L';
+  document.getElementById('stat-solid').textContent = solidTotal;
+  document.getElementById('totalCount').textContent = Object.keys(goods).length;
+
+  if (keys.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">${query ? '🔍' : '📦'}</div><p>${query ? 'No goods match your search' : 'No goods yet. Add your first item!'}</p></div>`;
+    return;
+  }
+
+  list.innerHTML = keys.sort().map(code => {
+    const g = goods[code];
+    const isLow = g.qty <= 2;
+    const qtyDisplay = g.type === 'liquid'
+      ? (g.qty % 1 === 0 ? g.qty : g.qty.toFixed(1))
+      : g.qty;
+    return `
+    <div class="good-card" id="card-${code}">
+      <div class="good-icon ${g.type}">${g.type === 'liquid' ? '💧' : '📦'}</div>
+      <div class="good-info">
+        <div class="good-code">${escHtml(code)}${isLow ? '<span class="low-badge">LOW</span>' : ''}</div>
+        <div class="good-name">${escHtml(g.name || (g.type === 'liquid' ? 'Liquid good' : 'Solid good'))}</div>
+      </div>
+      <div class="good-qty">
+        <div class="qty-value ${g.type}">${qtyDisplay}</div>
+        <div class="qty-unit">${g.type === 'liquid' ? 'litres' : 'units'}</div>
+      </div>
+      <div class="good-actions">
+        <button class="icon-btn add-btn" onclick="openQuickAdd('${escHtml(code)}')" title="Add stock">＋</button>
+        <button class="icon-btn sell-btn" onclick="quickSell('${escHtml(code)}')" title="Sell">－</button>
+        <button class="icon-btn del-btn" onclick="openDelete('${escHtml(code)}')" title="Delete">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── ADD GOOD ─────────────────────────────────────────────────────────
+function addGood() {
+  const code = document.getElementById('addCode').value.trim().toLowerCase();
+  const name = document.getElementById('addName').value.trim();
+  const qty = parseFloat(document.getElementById('addQty').value) || 0;
+
+  if (!code) { showToast('Enter a code!', 'error'); return; }
+  if (!/^[a-z0-9]+$/.test(code)) { showToast('Code: letters & numbers only', 'error'); return; }
+  if (goods[code]) {
+    // already exists → add quantity
+    goods[code].qty += qty;
+    saveData();
+    showToast(`✅ Added ${qty} ${selectedType === 'liquid' ? 'L' : 'units'} to ${code.toUpperCase()}`, 'success');
+  } else {
+    goods[code] = { type: selectedType, qty, name };
+    saveData();
+    showToast(`✅ ${code.toUpperCase()} registered!`, 'success');
+  }
+
+  document.getElementById('addCode').value = '';
+  document.getElementById('addName').value = '';
+  document.getElementById('addQty').value = '';
+  switchTab('inventory');
+}
+
+// ─── SELL ─────────────────────────────────────────────────────────────
+function onSellCodeInput() {
+  const code = document.getElementById('sellCode').value.trim().toLowerCase();
+  const result = document.getElementById('sellResult');
+  if (!code || !goods[code]) { result.style.display = 'none'; return; }
+
+  const g = goods[code];
+  result.style.display = 'block';
+  document.getElementById('sellResultCode').textContent = code.toUpperCase();
+  document.getElementById('sellResultName').textContent = g.name || (g.type === 'liquid' ? 'Liquid good' : 'Solid good');
+  const stockEl = document.getElementById('sellResultStock');
+  stockEl.textContent = g.type === 'liquid' ? (g.qty % 1 === 0 ? g.qty + ' L' : g.qty.toFixed(1) + ' L') : g.qty + ' units';
+  stockEl.className = 'sell-stock-val ' + g.type;
+  document.getElementById('sellUnit').textContent = g.type === 'liquid' ? 'L' : 'units';
+}
+
+function sellGood() {
+  const code = document.getElementById('sellCode').value.trim().toLowerCase();
+  const qty = parseFloat(document.getElementById('sellQty').value);
+  if (!code || !goods[code]) { showToast('Good not found', 'error'); return; }
+  if (!qty || qty <= 0) { showToast('Enter quantity', 'error'); return; }
+  const g = goods[code];
+  if (qty > g.qty) { showToast(`Not enough stock! Only ${g.qty} available`, 'error'); return; }
+  g.qty = parseFloat((g.qty - qty).toFixed(3));
+  saveData();
+  showToast(`✅ Extracted ${qty} ${g.type === 'liquid' ? 'L' : 'units'} of ${code.toUpperCase()}`, 'success');
+  document.getElementById('sellQty').value = '';
+  onSellCodeInput();
+}
+
+function quickSell(code) {
+  switchTab('sell');
+  document.getElementById('sellCode').value = code;
+  onSellCodeInput();
+}
+
+// ─── QUICK ADD MODAL ──────────────────────────────────────────────────
+function openQuickAdd(code) {
+  quickAddTarget = code;
+  const g = goods[code];
+  document.getElementById('quickAddSub').textContent = `Add stock to ${code.toUpperCase()} (${g.name || ''})`;
+  document.getElementById('quickAddUnit').textContent = g.type === 'liquid' ? 'L' : 'units';
+  document.getElementById('quickAddQty').value = '';
+  document.getElementById('quickAddModal').classList.add('open');
+}
+function closeQuickAddModal() {
+  document.getElementById('quickAddModal').classList.remove('open');
+  quickAddTarget = null;
+}
+function confirmQuickAdd() {
+  const qty = parseFloat(document.getElementById('quickAddQty').value);
+  if (!qty || qty <= 0) { showToast('Enter quantity', 'error'); return; }
+  goods[quickAddTarget].qty = parseFloat((goods[quickAddTarget].qty + qty).toFixed(3));
+  saveData();
+  showToast(`✅ Added ${qty} to ${quickAddTarget.toUpperCase()}`, 'success');
+  closeQuickAddModal();
+  renderInventory();
+}
+
+// ─── DELETE MODAL ─────────────────────────────────────────────────────
+function openDelete(code) {
+  deleteTarget = code;
+  document.getElementById('deleteModalSub').textContent = `Delete "${code.toUpperCase()}" and all its stock?`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  deleteTarget = null;
+}
+function confirmDelete() {
+  if (!deleteTarget) return;
+  delete goods[deleteTarget];
+  saveData();
+  showToast(`🗑 ${deleteTarget.toUpperCase()} deleted`, 'error');
+  closeDeleteModal();
+  renderInventory();
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2400);
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────
+loadData();
+setType('solid');
+renderInventory();
+</script>
+</body>
+</html>
